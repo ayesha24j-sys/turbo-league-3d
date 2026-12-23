@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TURBO LEAGUE 3D — Rocket League Ultimate Edition</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: #040914;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      color: #f8fafc;
+    }
+    #game-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; }
+    .glass {
+      background: rgba(8, 15, 32, 0.82);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+    }
+    .btn-rl {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      border: 1px solid rgba(186, 230, 253, 0.5);
+      box-shadow: 0 6px 22px rgba(2, 132, 199, 0.42);
+      transition: transform 0.12s ease, filter 0.12s ease;
+      cursor: pointer;
+    }
+    .btn-rl:hover { transform: translateY(-1px) scale(1.02); filter: brightness(1.12); }
+    .btn-rl:active { transform: translateY(1px) scale(0.98); }
+    .btn-orange {
+      background: linear-gradient(135deg, #ea580c, #f97316);
+      border: 1px solid rgba(254, 215, 170, 0.55);
+      box-shadow: 0 6px 22px rgba(234, 88, 12, 0.42);
+    }
+    .btn-ghost {
+      background: rgba(30, 41, 59, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      transition: all 0.12s ease;
+      cursor: pointer;
+    }
+    .btn-ghost:hover { background: rgba(51, 65, 85, 0.92); border-color: rgba(56, 189, 248, 0.65); }
+    .tab-btn {
+      padding: 7px 11px; border-radius: 10px; font-size: 11px; font-weight: 800;
+      background: rgba(30, 41, 59, 0.68); border: 1px solid rgba(148, 163, 184, 0.2);
+      color: #cbd5e1; cursor: pointer; transition: all 0.12s ease; white-space: nowrap;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: #ffffff; border-color: #7dd3fc;
+    }
+    .item-card {
+      padding: 9px; border-radius: 12px; background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.18); cursor: pointer;
+      transition: all 0.12s ease; display: flex; flex-direction: column; gap: 5px;
+    }
+    .item-card:hover { border-color: #38bdf8; transform: translateY(-1px); }
+    .item-card.equipped { border-color: #facc15; box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.32); }
+    .drawer {
+      position: fixed; top: 68px; right: 16px; bottom: 16px;
+      width: min(440px, calc(100vw - 32px));
+      border-radius: 22px; z-index: 40; display: flex; flex-direction: column; overflow: hidden;
+    }
+    .scroll-body { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .setting-row { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #e2e8f0; }
+    .setting-row input[type="range"] { width: 100%; accent-color: #38bdf8; }
+    #boost-ring.supersonic { filter: drop-shadow(0 0 18px #38bdf8); transform: scale(1.04); }
+    .touch-btn {
+      width: 56px; height: 56px; border-radius: 16px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 12px;
+      background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(125, 211, 252, 0.4);
+      color: #f8fafc; touch-action: manipulation;
+    }
+    .touch-btn:active { background: rgba(2, 132, 199, 0.85); transform: scale(0.95); }
+    @media (min-width: 900px) { #touch-controls { display: none !important; } }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- TOP BAR -->
+  <header id="top-bar" class="fixed top-3 left-3 right-3 z-30 flex items-center justify-between gap-2 pointer-events-none">
+    <div class="glass rounded-2xl px-3.5 py-2 flex items-center gap-3 pointer-events-auto cursor-pointer" id="tb-profile-card">
+      <div id="tb-avatar" class="w-10 h-10 rounded-xl bg-slate-900 flex items-center justify-center font-black text-xl shadow-lg"></div>
+      <div>
+        <div class="font-black text-sm tracking-wide leading-tight">TURBO LEAGUE <span class="text-sky-400">3D</span></div>
+        <div class="text-[11px] text-slate-300 leading-tight"><span id="tb-name" class="font-bold text-white">TurboPro</span> • <span id="tb-title" class="text-amber-300 font-semibold">King of the Pirates</span> • <span id="tb-mmr" class="text-sky-400 font-bold">1250</span> MMR</div>
+      </div>
+    </div>
+    <nav class="flex items-center gap-1.5 sm:gap-2 pointer-events-auto">
+      <button id="btn-play" class="btn-rl rounded-xl px-3.5 py-2 text-xs font-extrabold tracking-wide">PLAY</button>
+      <button id="btn-profile" class="btn-ghost rounded-xl px-3.5 py-2 text-xs font-extrabold tracking-wide">PROFILE</button>
+      <button id="btn-garage" class="btn-ghost rounded-xl px-3.5 py-2 text-xs font-extrabold tracking-wide">GARAGE</button>
+      <button id="btn-settings" class="btn-ghost rounded-xl px-3.5 py-2 text-xs font-extrabold tracking-wide">SETTINGS</button>
+    </nav>
+  </header>
+
+  <!-- MAIN MENU -->
+  <section id="main-menu" class="fixed bottom-6 left-6 z-20 flex flex-col gap-3 max-w-sm">
+    <div class="glass rounded-3xl p-5 flex flex-col gap-3">
+      <div>
+        <div class="text-[11px] font-bold uppercase tracking-widest text-sky-400">Ultimate Edition • DFH Stadium</div>
+        <h1 class="text-3xl font-black leading-none tracking-tight mt-1">TURBO LEAGUE <span class="text-sky-400">3D</span></h1>
+      </div>
+      <div class="grid grid-cols-1 gap-2">
+        <button id="play-1v1" class="btn-rl rounded-2xl py-3 px-4 font-black text-sm tracking-wide flex items-center justify-between">
+          <span>1v1 DUEL</span><span class="text-[11px] opacity-85">VS BOT-REX</span>
+        </button>
+        <button id="play-2v2" class="btn-rl btn-orange rounded-2xl py-3 px-4 font-black text-sm tracking-wide flex items-center justify-between">
+          <span>2v2 DOUBLES</span><span class="text-[11px] opacity-85">TEAM MATCH</span>
+        </button>
+        <button id="play-freeplay" class="btn-ghost rounded-2xl py-2.5 px-4 font-extrabold text-sm tracking-wide flex items-center justify-between">
+          <span>FREE PLAY</span><span class="text-[11px] text-amber-300">∞ BOOST</span>
+        </button>
+      </div>
+      <div class="text-[11px] text-slate-300 leading-relaxed pt-1 border-t border-white/10">
+        <b>WASD</b> Drive • <b>LMB</b> Boost • <b>RMB</b> Jump/Flip • <b>Shift</b> Drift • <b>F</b> Ball Cam
+      </div>
+    </div>
+  </section>
+
+  <!-- PROFILE DRAWER -->
+  <aside id="drawer-profile" class="drawer glass hidden">
+    <div class="px-4 py-3 border-b border-white/10 flex items-center justify-between">
+      <div>
+        <div class="font-black text-sm tracking-wide">PLAYER PROFILE</div>
+        <div class="text-[10px] text-sky-300 font-semibold">One Piece • Anime &amp; Verses • RL Classics</div>
+      </div>
+      <button id="close-profile" class="btn-ghost rounded-lg px-2.5 py-1 text-xs font-bold">✕</button>
+    </div>
+    <div class="p-3 border-b border-white/10">
+      <div id="profile-banner-preview" class="relative rounded-2xl p-3.5 min-h-[84px] flex items-center gap-3 border-2 border-white/20 shadow-lg overflow-hidden">
+        <div id="profile-pic-preview" class="relative w-14 h-14 shrink-0 rounded-xl flex items-center justify-center font-black text-2xl bg-slate-900/80"></div>
+        <div class="min-w-0 relative z-10">
+          <div id="profile-name-preview" class="font-black text-sm truncate drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)]">TurboPro</div>
+          <div id="profile-title-preview" class="text-[11px] font-bold text-amber-300 truncate drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)]">King of the Pirates</div>
+          <div class="text-[10px] text-slate-200/90 drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)]"><span id="profile-mmr-preview">1250</span> MMR</div>
+        </div>
+        <button id="btn-zoom-art" title="Inspect Full Art" class="ml-auto relative z-10 btn-ghost rounded-lg px-2 py-1 text-[11px] font-bold">🔍</button>
+      </div>
+    </div>
+    <div class="px-3 pt-2.5 pb-2 flex gap-1.5 overflow-x-auto border-b border-white/10" id="profile-tabs">
+      <button class="tab-btn active" data-ptab="banner">Banners</button>
+      <button class="tab-btn" data-ptab="pic">Profile Pics</button>
+      <button class="tab-btn" data-ptab="title">Titles</button>
+      <button class="tab-btn" data-ptab="border">Borders</button>
+    </div>
+    <div class="px-3 py-2 border-b border-white/10 flex items-center gap-2">
+      <select id="profile-verse-filter" class="flex-1 rounded-xl px-2.5 py-1.5 bg-slate-900 border border-slate-700 text-xs text-white outline-none focus:border-sky-400">
+        <option value="all">🌐 All Verses</option>
+        <option value="One Piece">🏴‍☠️ One Piece</option>
+        <option value="Jujutsu Kaisen">🤞 Jujutsu Kaisen</option>
+        <option value="Dragon Ball">🐉 Dragon Ball</option>
+        <option value="Naruto">🍥 Naruto</option>
+        <option value="JoJo">⭐ JoJo's Bizarre Adventure</option>
+        <option value="Demon Slayer">☀️ Demon Slayer</option>
+        <option value="Star Wars">⚔️ Star Wars</option>
+        <option value="DC">🦇 DC Universe</option>
+        <option value="Marvel">🛡️ Marvel</option>
+        <option value="LOTR">💍 Lord of the Rings</option>
+        <option value="Zelda">🔺 Legend of Zelda</option>
+        <option value="Elden Ring">🌳 Elden Ring</option>
+        <option value="RL Classic">🚗 RL Classics</option>
+      </select>
+    </div>
+    <div id="profile-grid" class="scroll-body grid grid-cols-2 gap-2 content-start"></div>
+  </aside>
+
+  <!-- GARAGE DRAWER -->
+  <aside id="drawer-garage" class="drawer glass hidden">
+    <div class="px-4 py-3 border-b border-white/10 flex items-center justify-between">
+      <div class="font-black text-sm tracking-wide">GARAGE CUSTOMIZATION</div>
+      <button id="close-garage" class="btn-ghost rounded-lg px-2.5 py-1 text-xs font-bold">✕</button>
+    </div>
+    <div class="px-3 pt-2.5 pb-2 flex gap-1.5 overflow-x-auto border-b border-white/10" id="garage-tabs">
+      <button class="tab-btn active" data-tab="car">Cars</button>
+      <button class="tab-btn" data-tab="decal">Decals</button>
+      <button class="tab-btn" data-tab="wheel">Wheels</button>
+      <button class="tab-btn" data-tab="topper">Toppers</button>
+      <button class="tab-btn" data-tab="boost">Boosts</button>
+      <button class="tab-btn" data-tab="trail">Trails</button>
+      <button class="tab-btn" data-tab="goal">Goal FX</button>
+    </div>
+    <div class="px-3 py-2 flex items-center gap-2 text-xs border-b border-white/10">
+      <label class="flex items-center gap-1"><span class="text-slate-300">P</span><input type="color" id="pick-primary" class="w-6 h-6 rounded cursor-pointer bg-transparent border-0"></label>
+      <label class="flex items-center gap-1"><span class="text-slate-300">A</span><input type="color" id="pick-accent" class="w-6 h-6 rounded cursor-pointer bg-transparent border-0"></label>
+      <select id="garage-verse-filter" class="flex-1 rounded-lg px-2 py-1 bg-slate-900 border border-slate-700 text-[11px] text-white outline-none focus:border-sky-400">
+        <option value="all">🌐 All Verses</option>
+        <option value="One Piece">🏴‍☠️ One Piece</option>
+        <option value="Jujutsu Kaisen">🤞 Jujutsu Kaisen</option>
+        <option value="Dragon Ball">🐉 Dragon Ball</option>
+        <option value="Naruto">🍥 Naruto</option>
+        <option value="JoJo">⭐ JoJo</option>
+        <option value="Demon Slayer">☀️ Demon Slayer</option>
+        <option value="Star Wars">⚔️ Star Wars</option>
+        <option value="DC">🦇 DC</option>
+        <option value="Marvel">🛡️ Marvel</option>
+        <option value="LOTR">💍 LOTR</option>
+        <option value="Zelda">🔺 Zelda</option>
+        <option value="Elden Ring">🌳 Elden Ring</option>
+        <option value="RL Classic">🚗 RL Classic</option>
+      </select>
+      <button id="btn-test-boost" class="btn-ghost rounded-lg px-2 py-1 text-[10px] font-bold">BOOST</button>
+    </div>
+    <div id="garage-grid" class="scroll-body grid grid-cols-2 gap-2 content-start"></div>
+  </aside>
+
+  <!-- SETTINGS DRAWER -->
+  <aside id="drawer-settings" class="drawer glass hidden">
+    <div class="px-4 py-3 border-b border-white/10 flex items-center justify-between">
+      <div class="font-black text-sm tracking-wide">CAMERA &amp; GAME SETTINGS</div>
+      <button id="close-settings" class="btn-ghost rounded-lg px-2.5 py-1 text-xs font-bold">✕</button>
+    </div>
+    <div class="scroll-body">
+      <div class="setting-row"><label>Field of View (<span id="lbl-fov">110</span>°)</label><input type="range" id="set-fov" min="85" max="115" step="1" value="110" /></div>
+      <div class="setting-row"><label>Camera Distance (<span id="lbl-cdist">270</span> uu)</label><input type="range" id="set-cdist" min="200" max="400" step="10" value="270" /></div>
+      <div class="setting-row"><label>Camera Height (<span id="lbl-cheight">100</span> uu)</label><input type="range" id="set-cheight" min="60" max="200" step="10" value="100" /></div>
+      <div class="setting-row"><label>Master Volume (<span id="lbl-vol">70</span>%)</label><input type="range" id="set-vol" min="0" max="100" step="5" value="70" /></div>
+      <div class="setting-row">
+        <label>Stadium Atmosphere</label>
+        <div class="grid grid-cols-3 gap-2">
+          <button class="btn-ghost rounded-xl py-2 text-xs font-bold atmo-btn" data-atmo="day">Day</button>
+          <button class="btn-ghost rounded-xl py-2 text-xs font-bold atmo-btn" data-atmo="sunset">Sunset</button>
+          <button class="btn-ghost rounded-xl py-2 text-xs font-bold atmo-btn" data-atmo="night">Night</button>
+        </div>
+      </div>
+      <div class="setting-row pt-2 border-t border-white/10">
+        <label>Display Name</label>
+        <input type="text" id="set-name" maxlength="16" class="rounded-xl px-3 py-2 bg-slate-900 border border-slate-700 text-sm text-white outline-none focus:border-sky-400" />
+      </div>
+    </div>
+  </aside>
+
+  <!-- IN-MATCH HUD -->
+  <div id="hud" class="fixed inset-0 pointer-events-none hidden z-20">
+    <div class="fixed top-3 left-1/2 -translate-x-1/2 glass rounded-2xl px-4 py-1.5 flex items-center gap-4">
+      <div class="text-right"><div class="text-[10px] font-bold text-sky-400">BLUE</div><div id="sb-blue" class="text-2xl font-black leading-none">0</div></div>
+      <div id="sb-clock" class="font-black text-xl tracking-wider px-3 py-1 rounded-xl bg-slate-900/80 min-w-[78px] text-center">5:00</div>
+      <div class="text-left"><div class="text-[10px] font-bold text-orange-400">ORANGE</div><div id="sb-orange" class="text-2xl font-black leading-none">0</div></div>
+    </div>
+
+    <div class="fixed top-3 left-3 flex flex-col gap-1.5 pointer-events-auto">
+      <button id="btn-leave" class="glass rounded-xl px-3 py-1.5 text-xs font-extrabold text-slate-200 hover:text-white cursor-pointer">← MENU</button>
+      <div id="cam-status" class="glass rounded-xl px-3 py-1 text-[11px] font-bold text-sky-300 pointer-events-none">🎥 BALL CAM: ON [F]</div>
+      <div id="freeplay-hint" class="glass rounded-xl px-3 py-1 text-[11px] font-bold text-amber-300 hidden pointer-events-none">Press [R] Reset Ball</div>
+    </div>
+
+    <div id="center-banner" class="fixed top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 text-5xl sm:text-6xl font-black tracking-tight text-white drop-shadow-[0_6px_24px_rgba(0,0,0,0.85)] text-center"></div>
+
+    <div id="boost-ring" class="fixed bottom-4 right-4 w-28 h-28 flex items-center justify-center transition-transform duration-150">
+      <svg viewBox="0 0 120 120" class="w-full h-full -rotate-90">
+        <circle cx="60" cy="60" r="48" fill="rgba(6,12,26,0.78)" stroke="rgba(148,163,184,0.22)" stroke-width="10"></circle>
+        <circle id="boost-arc" cx="60" cy="60" r="48" fill="none" stroke="#facc15" stroke-width="10" stroke-linecap="round" stroke-dasharray="301.59" stroke-dashoffset="0"></circle>
+      </svg>
+      <div class="absolute inset-0 flex flex-col items-center justify-center">
+        <div id="boost-num" class="text-3xl font-black leading-none text-amber-300">33</div>
+        <div id="speed-kph" class="text-[10px] font-bold text-sky-300 mt-0.5">0 KPH</div>
+      </div>
+    </div>
+
+    <div id="touch-controls" class="fixed bottom-4 left-4 right-36 flex items-end justify-between pointer-events-none">
+      <div class="flex gap-2 pointer-events-auto">
+        <button class="touch-btn" id="t-left">◀</button>
+        <button class="touch-btn" id="t-right">▶</button>
+      </div>
+      <div class="flex gap-2 pointer-events-auto">
+        <button class="touch-btn" id="t-cam">CAM</button>
+        <button class="touch-btn" id="t-jump">JMP</button>
+        <button class="touch-btn" id="t-boost">BST</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 glass rounded-full px-5 py-2 text-xs font-extrabold text-sky-200 opacity-0 pointer-events-none transition-opacity duration-200"></div>
+
+  <!-- FULL ART LIGHTBOX MODAL -->
+  <div id="art-lightbox" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md hidden items-center justify-center p-4">
+    <div class="glass rounded-3xl p-5 max-w-2xl w-full flex flex-col gap-4">
+      <div class="flex items-center justify-between">
+        <div id="lb-title" class="font-black text-sm tracking-wide text-sky-300">CANONICAL ARTWORK INSPECTOR</div>
+        <button id="lb-close" class="btn-ghost rounded-lg px-2.5 py-1 text-xs font-bold">✕</button>
+      </div>
+      <div id="lb-banner" class="w-full h-36 rounded-2xl border-2 border-white/20 shadow-2xl overflow-hidden"></div>
+      <div class="flex items-center gap-4">
+        <div id="lb-pic" class="w-24 h-24 shrink-0 rounded-2xl overflow-hidden shadow-2xl"></div>
+        <div class="text-xs text-slate-300 leading-relaxed">
+          <div id="lb-bname" class="font-black text-white text-sm"></div>
+          <div id="lb-pname" class="text-sky-300 font-semibold mt-0.5"></div>
+          <div id="lb-rname" class="text-amber-300 font-semibold mt-0.5"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* 1. 1:1 ROCKET LEAGUE CONSTANTS & PROFILE */
+      const RL_SCALE = 0.01;
+      const ARENA = {
+        w: 4096 * RL_SCALE, l: 5120 * RL_SCALE, h: 2044 * RL_SCALE,
+        goalW: 892.755 * RL_SCALE, goalH: 642.775 * RL_SCALE, goalD: 880 * RL_SCALE,
+        corner: 1152 * RL_SCALE, curveR: 256 * RL_SCALE
+      };
+      const COR_D = ARENA.w + ARENA.l - ARENA.corner;
+      const SQRT1_2 = Math.SQRT1_2;
+
+      const PHYS = {
+        dt: 1 / 120,
+        carGravity: 650 * RL_SCALE, ballGravity: 650 * RL_SCALE,
+        ballRestitution: 0.60, ballFriction: 0.285, ballDrag: 0.03, ballMaxAngSpd: 6.0,
+        carTop: 1410 * RL_SCALE, supersonic: 2200 * RL_SCALE, supersonicKeep: 2100 * RL_SCALE,
+        maxBoost: 2300 * RL_SCALE, maxBallSpd: 6000 * RL_SCALE,
+        brakeAccel: 3500 * RL_SCALE, coastDecel: 525 * RL_SCALE,
+        boostGroundAccel: 991.667 * RL_SCALE, boostAirAccel: 1058.333 * RL_SCALE,
+        airThrottleAccel: 66.667 * RL_SCALE, boostBurn: 33.333, wallStickyAccel: 500 * RL_SCALE,
+        jumpVel: 291.667 * RL_SCALE, jumpHoldAccel: 1458.333 * RL_SCALE,
+        flipImpulse: 500 * RL_SCALE, flipDur: 0.34, dodgeWindow: 1.25, unitsToKph: 3.6
+      };
+
+      const STORAGE_KEY = 'turbo_league_3d_ultimate_v6';
+      const defaultProfile = {
+        name: 'TurboPro', mmr: 1250,
+        banner: 'op_b_0', pic: 'op_p_0', title: 'op_t_0', border: 'op_r_0',
+        car: 'octane', decal: 'stripes', primary: '#0284c7', accent: '#facc15',
+        wheel: 'tw_apex', topper: 'straw_hat', boost: 'gold_rush', trail: 'laser_wave', goal: 'dueling_dragons',
+        settings: { fov: 110, cdist: 270, cheight: 100, vol: 70, atmo: 'night' }
+      };
+
+      const profile = (() => {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const p = JSON.parse(raw);
+            return { ...defaultProfile, ...p, settings: { ...defaultProfile.settings, ...(p.settings || {}) } };
+          }
+        } catch (e) {}
+        return JSON.parse(JSON.stringify(defaultProfile));
+      })();
+
+      function saveProfile() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(profile)); } catch (e) {}
+      }
+
+      /* 2. CATALOGS */
+      const RL_HITBOXES = {
+        octane:   { L: 118.01 * RL_SCALE, W: 84.20 * RL_SCALE, H: 36.16 * RL_SCALE, clear: 17.01 * RL_SCALE },
+        fennec:   { L: 118.01 * RL_SCALE, W: 84.20 * RL_SCALE, H: 36.16 * RL_SCALE, clear: 17.01 * RL_SCALE },
+        dominus:  { L: 127.93 * RL_SCALE, W: 83.28 * RL_SCALE, H: 31.30 * RL_SCALE, clear: 15.75 * RL_SCALE },
+        bat:      { L: 128.82 * RL_SCALE, W: 84.67 * RL_SCALE, H: 29.39 * RL_SCALE, clear: 12.09 * RL_SCALE },
+        breakout: { L: 131.49 * RL_SCALE, W: 80.52 * RL_SCALE, H: 30.30 * RL_SCALE, clear: 11.75 * RL_SCALE },
+        endo:     { L: 127.02 * RL_SCALE, W: 82.19 * RL_SCALE, H: 34.16 * RL_SCALE, clear: 14.54 * RL_SCALE },
+        merc:     { L: 120.72 * RL_SCALE, W: 76.71 * RL_SCALE, H: 41.66 * RL_SCALE, clear: 21.50 * RL_SCALE }
+      };
+
+      const CARS = [
+        { id: 'octane', name: 'Octane', shape: 'octane', verse: 'RL Classic', tag: 'Octane Hitbox' },
+        { id: 'fennec', name: 'Fennec', shape: 'fennec', verse: 'RL Classic', tag: 'Octane Hitbox' },
+        { id: 'dominus', name: 'Dominus', shape: 'dominus', verse: 'RL Classic', tag: 'Dominus Hitbox' },
+        { id: 'batmobile', name: 'Batmobile', shape: 'bat', verse: 'DC', tag: 'Plank Hitbox' },
+        { id: 'merc', name: 'Merc', shape: 'merc', verse: 'RL Classic', tag: 'Merc Hitbox' },
+        { id: 'breakout', name: 'Breakout', shape: 'breakout', verse: 'RL Classic', tag: 'Breakout Hitbox' },
+        { id: 'sunny_r', name: 'Sunny Racer', shape: 'octane', verse: 'One Piece', tag: 'One Piece' }
+      ];
+
+      const DECALS = [
+        { id: 'solid', name: 'Clean Solid', verse: 'RL Classic' },
+        { id: 'stripes', name: 'Racing Stripes', verse: 'RL Classic' },
+        { id: 'flames', name: 'Flame Surge', verse: 'RL Classic' },
+        { id: 'hex', name: 'Hex Matrix', verse: 'RL Classic' },
+        { id: 'lightning', name: 'Voltage', verse: 'RL Classic' },
+        { id: 'carbon', name: 'Carbon Weave', verse: 'RL Classic' }
+      ];
+
+      const WHEELS = [
+        { id: 'tw_apex', name: 'TW Apex', c1: '#ffffff', c2: '#38bdf8', style: 'apex', verse: 'RL Classic' },
+        { id: 'tw_zomba', name: 'TW Zomba', c1: '#f8fafc', c2: '#e2e8f0', style: 'prism', verse: 'RL Classic' },
+        { id: 'b_dieci', name: 'Black Dieci', c1: '#1e293b', c2: '#ef4444', style: 'spoke', verse: 'RL Classic' },
+        { id: 'goldstone', name: 'Goldstone', c1: '#facc15', c2: '#f97316', style: 'sun', verse: 'RL Classic' },
+        { id: 'c_draco', name: 'Crimson Draco', c1: '#ef4444', c2: '#facc15', style: 'magma', verse: 'RL Classic' },
+        { id: 'infinium', name: 'Infinium', c1: '#22d3ee', c2: '#f472b6', style: 'infinium', verse: 'RL Classic' },
+        { id: 'op_nika_w', name: 'Sun God Wheel', c1: '#dc2626', c2: '#facc15', style: 'sun', verse: 'One Piece' },
+        { id: 'jjk_void_w', name: 'Hollow Purple Wheel', c1: '#7e22ce', c2: '#38bdf8', style: 'vortex', verse: 'Jujutsu Kaisen' }
+      ];
+
+      const TOPPERS = [
+        { id: 'none', name: 'None', verse: 'RL Classic' },
+        { id: 'straw_hat', name: 'Straw Hat', verse: 'One Piece' },
+        { id: 'alpha_cap', name: 'Alpha Cap', verse: 'RL Classic' },
+        { id: 'crown', name: 'Royal Crown', verse: 'RL Classic' },
+        { id: 'wings', name: 'Phoenix Wings', verse: 'One Piece' },
+        { id: 'horns', name: 'Oni Horns', verse: 'One Piece' },
+        { id: 'propeller', name: 'Propellerhead', verse: 'RL Classic' },
+        { id: 'triforce_t', name: 'Triforce', verse: 'Zelda' },
+        { id: 'top_hat', name: 'Gentleman Hat', verse: 'RL Classic' }
+      ];
+
+      const BOOSTS = [
+        { id: 'gold_rush', name: 'Gold Rush', c1: '#facc15', c2: '#f97316', arch: 'nuggets', verse: 'RL Classic' },
+        { id: 'flamethr', name: 'Flamethrower', c1: '#fb923c', c2: '#ef4444', arch: 'plume', verse: 'RL Classic' },
+        { id: 'lightning_b', name: 'Lightning', c1: '#38bdf8', c2: '#ffffff', arch: 'bolts', verse: 'RL Classic' },
+        { id: 'ion_b', name: 'Ion Cyan', c1: '#22d3ee', c2: '#e0f2fe', arch: 'laser', verse: 'RL Classic' },
+        { id: 'nika_b', name: 'Nika Drums', c1: '#dc2626', c2: '#facc15', arch: 'rings', verse: 'One Piece' }
+      ];
+
+      const TRAILS = [
+        { id: 'laser_wave', name: 'Laser Wave III', c1: '#38bdf8', c2: '#f472b6', verse: 'RL Classic' },
+        { id: 'classic_ss', name: 'Supersonic', c1: '#f8fafc', c2: '#38bdf8', verse: 'RL Classic' },
+        { id: 'friction', name: 'Friction', c1: '#fb923c', c2: '#facc15', verse: 'RL Classic' }
+      ];
+
+      const GOALS = [
+        { id: 'dueling_dragons', name: 'Dueling Dragons', c1: '#38bdf8', c2: '#fb923c', verse: 'RL Classic' },
+        { id: 'hellfire', name: 'Hellfire', c1: '#ef4444', c2: '#facc15', verse: 'RL Classic' },
+        { id: 'poof', name: 'Poof', c1: '#e2e8f0', c2: '#94a3b8', verse: 'RL Classic' }
+      ];
+
+      const PROFILE_CATALOG = [
+        {
+          key: 'op', verse: 'One Piece',
+          banners: [
+            ['Thousand Sunny Horizon', '#0284c7', '#facc15', 'ocean'],
+            ['Onigashima Skull Dome', '#7f1d1d', '#a855f7', 'storm'],
+            ['Wano Flower Capital', '#be123c', '#f9a8d4', 'sakura'],
+            ['Egghead Frontier Lab', '#0891b2', '#38bdf8', 'cyber']
+          ],
+          pics: [
+            ['Sun God Nika', '#dc2626', '#fef08a', '☀️'],
+            ['Straw Hat Crest', '#b91c1c', '#facc15', '🏴‍☠️'],
+            ['Yoru Black Blade', '#14532d', '#4ade80', '⚔️'],
+            ['Mera Mera Flame', '#ea580c', '#fef08a', '🔥']
+          ],
+          titles: ['King of the Pirates', 'Warrior of Liberation', 'King of Hell', 'Fire Fist Commander'],
+          borders: [
+            ['Hagoromo Cloud Rim', '#f8fafc', '#dc2626', 'clouds'],
+            ['Nautical Gold Rope', '#facc15', '#dc2626', 'rope'],
+            ['Conqueror Red Bolts', '#ef4444', '#090d16', 'lightning'],
+            ['Jeweled Cruciform Trim', '#eab308', '#22c55e', 'jeweled']
+          ]
+        },
+        {
+          key: 'jjk', verse: 'Jujutsu Kaisen',
+          banners: [['Shibuya Curtain Skyline', '#4c1d95', '#a855f7', 'storm'], ['Infinite Void Cosmos', '#020617', '#38bdf8', 'cyber']],
+          pics: [['Hollow Purple', '#9333ea', '#38bdf8', '🤞'], ['Malevolent Shrine', '#991b1b', '#ef4444', '⛩️']],
+          titles: ['The Honored One', 'King of Curses'],
+          borders: [['Hollow Violet Rift', '#a855f7', '#38bdf8', 'neon'], ['Cleave Slash Frame', '#dc2626', '#090d16', 'spikes']]
+        },
+        {
+          key: 'db', verse: 'Dragon Ball',
+          banners: [['Planet Namek Skies', '#15803d', '#4ade80', 'ocean'], ['Tournament Void', '#4c1d95', '#f472b6', 'cyber']],
+          pics: [['Super Saiyan', '#eab308', '#fef08a', '⚡'], ['Ultra Instinct', '#94a3b8', '#e0f2fe', '✨']],
+          titles: ['Legendary Super Saiyan', 'Master of Ultra Instinct'],
+          borders: [['SSJ Aura Rim', '#facc15', '#ffffff', 'flames'], ['Silver Heatwave', '#e2e8f0', '#38bdf8', 'clouds']]
+        },
+        {
+          key: 'nar', verse: 'Naruto',
+          banners: [['Konoha Hokage Rock', '#b45309', '#f97316', 'sakura'], ['Akatsuki Sky', '#090d16', '#dc2626', 'storm']],
+          pics: [['Mangekyo', '#dc2626', '#090d16', '🔴'], ['Rasengan', '#0284c7', '#e0f2fe', '🌀']],
+          titles: ['Seventh Hokage', 'Ghost of the Uchiha'],
+          borders: [['Tomoe Crimson Rim', '#dc2626', '#090d16', 'dharma'], ['Wind Spiral Edge', '#38bdf8', '#ffffff', 'clouds']]
+        },
+        {
+          key: 'rl', verse: 'RL Classic',
+          banners: [['DFH Stadium Floodlights', '#0284c7', '#facc15', 'cyber'], ['Champions Field', '#b45309', '#fef08a', 'ocean']],
+          pics: [['Supersonic Legend', '#e2e8f0', '#f472b6', '💎'], ['Grand Champion', '#dc2626', '#fca5a5', '🏆']],
+          titles: ['Supersonic Legend', 'Grand Champion'],
+          borders: [['SSL Radiant Diamond', '#ffffff', '#f472b6', 'jeweled'], ['GC Crimson Crest', '#ef4444', '#fca5a5', 'spikes']]
+        }
+      ];
+
+      const PROF_BANNERS = [], PROF_PICS = [], PROF_TITLES = [], PROF_BORDERS = [];
+      PROFILE_CATALOG.forEach(cat => {
+        cat.banners.forEach(([name, c1, c2, scene], i) => PROF_BANNERS.push({ id: `${cat.key}_b_${i}`, name, c1, c2, scene, verse: cat.verse }));
+        cat.pics.forEach(([name, c1, c2, emoji], i) => PROF_PICS.push({ id: `${cat.key}_p_${i}`, name, c1, c2, emoji, verse: cat.verse }));
+        cat.titles.forEach((name, i) => PROF_TITLES.push({ id: `${cat.key}_t_${i}`, name, c1: cat.banners[i % cat.banners.length][1], c2: cat.banners[i % cat.banners.length][2], verse: cat.verse }));
+        cat.borders.forEach(([name, c1, c2, style], i) => PROF_BORDERS.push({ id: `${cat.key}_r_${i}`, name, c1, c2, style, verse: cat.verse }));
+      });
+
+      /* 3. STATE & AUDIO */
+      const state = {
+        screen: 'menu', mode: 'training', gTab: 'car', pTab: 'banner',
+        pVerse: 'all', gVerse: 'all', ballCam: true,
+        scoreBlue: 0, scoreOrange: 0, clock: 300, countdown: 0, goalFreeze: 0, slowMo: 1.0,
+        showroomAutoBoost: false
+      };
+
+      const SFX = (() => {
+        let ctx = null, boostGain = null, boostOsc = null;
+        const vol = () => (Number(profile.settings.vol) || 70) / 100;
+        function unlock() {
+          try {
+            if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+            if (ctx.state === 'suspended') ctx.resume();
+            if (!boostOsc && ctx) {
+              boostOsc = ctx.createOscillator(); boostGain = ctx.createGain();
+              boostOsc.type = 'sawtooth'; boostOsc.frequency.value = 110; boostGain.gain.value = 0;
+              boostOsc.connect(boostGain).connect(ctx.destination); boostOsc.start();
+            }
+          } catch (e) {}
+        }
+        function tone(freq, dur, type = 'sine', gainVal = 0.14) {
+          if (!ctx || vol() <= 0) return;
+          try {
+            const o = ctx.createOscillator(), g = ctx.createGain();
+            o.type = type; o.frequency.value = freq;
+            g.gain.setValueAtTime(gainVal * vol(), ctx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+            o.connect(g).connect(ctx.destination); o.start(); o.stop(ctx.currentTime + dur);
+          } catch (e) {}
+        }
+        return {
+          unlock,
+          setBoost(on, sup = false) {
+            if (!boostGain || !boostOsc || !ctx) return;
+            boostGain.gain.setTargetAtTime(on ? 0.045 * vol() : 0, ctx.currentTime, 0.05);
+            boostOsc.frequency.setTargetAtTime(sup ? 190 : 125, ctx.currentTime, 0.06);
+          },
+          hit(pwr = 1) { tone(120 + pwr * 70, 0.12, 'triangle', Math.min(0.26, 0.1 * pwr)); },
+          jump() { tone(240, 0.11, 'sine', 0.1); },
+          flip() { tone(360, 0.14, 'square', 0.06); },
+          pad(big) { tone(big ? 640 : 480, big ? 0.18 : 0.09, 'sine', 0.12); },
+          goal() { tone(180, 0.65, 'sawtooth', 0.18); tone(360, 0.5, 'triangle', 0.15); }
+        };
+      })();
+
+      /* 4. THREE.JS SCENE & ARENA */
+      const canvas = document.getElementById('game-canvas');
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.08;
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color('#040914');
+      scene.fog = new THREE.FogExp2('#040914', 0.0042);
+
+      const camera = new THREE.PerspectiveCamera(Number(profile.settings.fov) || 110, window.innerWidth / window.innerHeight, 0.08, 420);
+      const hemiLight = new THREE.HemisphereLight('#c7e2ff', '#1e3528', 0.85);
+      scene.add(hemiLight);
+      const sunLight = new THREE.DirectionalLight('#fff7ed', 1.35);
+      sunLight.position.set(28, 48, 22);
+      scene.add(sunLight);
+
+      function applyAtmosphere(mode) {
+        if (mode === 'day') { scene.background.set('#38bdf8'); scene.fog.color.set('#38bdf8'); hemiLight.intensity = 1.25; sunLight.intensity = 1.6; }
+        else if (mode === 'sunset') { scene.background.set('#4c1d45'); scene.fog.color.set('#4c1d45'); hemiLight.intensity = 0.9; sunLight.intensity = 1.4; }
+        else { scene.background.set('#040914'); scene.fog.color.set('#040914'); hemiLight.intensity = 0.85; sunLight.intensity = 1.35; }
+      }
+      applyAtmosphere(profile.settings.atmo);
+
+      const stdM = (c, r = 0.4, m = 0.3) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
+      const emM = (c, ec, ei = 1.1) => new THREE.MeshStandardMaterial({ color: c, emissive: ec, emissiveIntensity: ei, roughness: 0.2, metalness: 0.3 });
+
+      const turfTex = (() => {
+        const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+        const g = c.getContext('2d');
+        for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 === 0 ? '#1b5e36' : '#164e2d'; g.fillRect(0, i * 32, 512, 32); }
+        g.strokeStyle = 'rgba(255,255,255,0.68)'; g.lineWidth = 4;
+        g.beginPath(); g.moveTo(0, 256); g.lineTo(512, 256); g.stroke();
+        g.beginPath(); g.arc(256, 256, 56, 0, Math.PI * 2); g.stroke();
+        g.strokeRect(14, 14, 484, 484);
+        return new THREE.CanvasTexture(c);
+      })();
+
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(ARENA.w * 2, ARENA.l * 2), new THREE.MeshStandardMaterial({ map: turfTex, roughness: 0.78 }));
+      floor.rotation.x = -Math.PI / 2; scene.add(floor);
+
+      const wallMat = new THREE.MeshBasicMaterial({ color: '#38bdf8', wireframe: true, transparent: true, opacity: 0.14 });
+      const railBlue = new THREE.MeshStandardMaterial({ color: '#0284c7', emissive: '#0284c7', emissiveIntensity: 0.45 });
+      const railOrange = new THREE.MeshStandardMaterial({ color: '#ea580c', emissive: '#ea580c', emissiveIntensity: 0.45 });
+      const straightSideL = (ARENA.l - ARENA.corner) * 2;
+      const straightBackX = ARENA.w - ARENA.corner;
+
+      [-1, 1].forEach(s => {
+        const wm = new THREE.Mesh(new THREE.PlaneGeometry(straightSideL, ARENA.h), wallMat);
+        wm.position.set(s * ARENA.w, ARENA.h / 2, 0); wm.rotation.y = -s * Math.PI / 2; scene.add(wm);
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.42, straightSideL), s < 0 ? railBlue : railOrange);
+        rail.position.set(s * ARENA.w, ARENA.h - 0.25, 0); scene.add(rail);
+      });
+
+      [-1, 1].forEach(sz => {
+        const gMat = sz < 0 ? railBlue : railOrange;
+        const postG = new THREE.CylinderGeometry(0.18, 0.18, ARENA.goalH + 0.18, 12);
+        [-ARENA.goalW, ARENA.goalW].forEach(px => { const p = new THREE.Mesh(postG, gMat); p.position.set(px, ARENA.goalH / 2, sz * ARENA.l); scene.add(p); });
+        const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, ARENA.goalW * 2 + 0.36, 12), gMat);
+        bar.rotation.z = Math.PI / 2; bar.position.set(0, ARENA.goalH, sz * ARENA.l); scene.add(bar);
+        const netMat = new THREE.MeshBasicMaterial({ color: sz < 0 ? '#38bdf8' : '#fb923c', wireframe: true, transparent: true, opacity: 0.32 });
+        const backNet = new THREE.Mesh(new THREE.PlaneGeometry(ARENA.goalW * 2, ARENA.goalH, 10, 5), netMat);
+        backNet.position.set(0, ARENA.goalH / 2, sz * (ARENA.l + ARENA.goalD)); scene.add(backNet);
+        const sideW = straightBackX - ARENA.goalW;
+        [-1, 1].forEach(sx => {
+          const sw = new THREE.Mesh(new THREE.PlaneGeometry(sideW, ARENA.h), wallMat);
+          sw.position.set(sx * (ARENA.goalW + sideW / 2), ARENA.h / 2, sz * ARENA.l); scene.add(sw);
+        });
+      });
+
+      const turntable = new THREE.Mesh(new THREE.RingGeometry(1.05, 1.48, 48), new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.65, side: THREE.DoubleSide }));
+      turntable.rotation.x = -Math.PI / 2; turntable.position.set(0, 0.02, 0); turntable.visible = false; scene.add(turntable);
+
+      const boostPads = [];
+      [[-30.72, -40.96, true], [30.72, -40.96, true], [-30.72, 40.96, true], [30.72, 40.96, true], [-35.84, 0, true], [35.84, 0, true], [0, -10.24, false], [0, 10.24, false]].forEach(([x, z, big]) => {
+        const orb = new THREE.Mesh(new THREE.OctahedronGeometry(big ? 0.48 : 0.22, 0), new THREE.MeshBasicMaterial({ color: '#facc15' }));
+        orb.position.set(x, big ? 0.68 : 0.30, z); scene.add(orb);
+        boostPads.push({ x, z, big, active: true, timer: 0, orb });
+      });
+
+      const ball = {
+        pos: new THREE.Vector3(0, 0.93, 5.2), prevPos: new THREE.Vector3(0, 0.93, 5.2),
+        vel: new THREE.Vector3(), angVel: new THREE.Vector3(),
+        quat: new THREE.Quaternion(), prevQuat: new THREE.Quaternion(),
+        radius: 0.93, lastTouchName: profile.name, lastTouchTeam: 'blue',
+        mesh: new THREE.Mesh(new THREE.SphereGeometry(0.93, 24, 18), stdM('#e2e8f0', 0.28, 0.45)),
+        ring: new THREE.Mesh(new THREE.RingGeometry(0.76, 0.98, 28), new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.72, side: THREE.DoubleSide }))
+      };
+      ball.ring.rotation.x = -Math.PI / 2; scene.add(ball.mesh, ball.ring);
+
+      /* 5. PARTICLES */
+      const particles = [];
+      const partGeo = new THREE.SphereGeometry(0.18, 6, 6);
+      for (let i = 0; i < 120; i++) {
+        const m = new THREE.Mesh(partGeo, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.9 }));
+        m.visible = false; scene.add(m);
+        particles.push({ m, vel: new THREE.Vector3(), life: 0, maxLife: 1 });
+      }
+      let partIdx = 0;
+      function spawnParticle(pos, vel, color, size = 1, maxLife = 0.8) {
+        const p = particles[partIdx++ % particles.length];
+        p.m.position.copy(pos); p.m.material.color.set(color); p.m.scale.setScalar(size);
+        p.m.visible = true; p.vel.copy(vel); p.life = maxLife; p.maxLife = maxLife;
+      }
+      function triggerGoalExplosion(pos, goalId) {
+        const spec = GOALS.find(g => g.id === goalId) || GOALS[0];
+        for (let i = 0; i < 64; i++) {
+          spawnParticle(pos, new THREE.Vector3((Math.random() - 0.5) * 30, Math.random() * 20 + 3, (Math.random() - 0.5) * 30), i % 2 === 0 ? spec.c1 : spec.c2, 1.4, 1.1);
+        }
+      }
+
+      /* 6. CARS & BOOST */
+      function buildCarMesh(opts) {
+        const carSpec = CARS.find(c => c.id === opts.car) || CARS[0];
+        const hb = RL_HITBOXES[carSpec.shape] || RL_HITBOXES.octane;
+        const grp = new THREE.Group();
+        const bodyMat = stdM(opts.primary || '#0284c7', 0.28, 0.55);
+        const body = new THREE.Mesh(new THREE.BoxGeometry(hb.W * 0.86, hb.H * 0.58, hb.L), bodyMat);
+        body.position.y = hb.clear + hb.H * 0.28; grp.add(body);
+        const cab = new THREE.Mesh(new THREE.BoxGeometry(hb.W * 0.72, hb.H * 0.45, hb.L * 0.45), stdM('#0b1426', 0.1, 0.9));
+        cab.position.set(0, body.position.y + hb.H * 0.42, -hb.L * 0.08); grp.add(cab);
+        const wing = new THREE.Mesh(new THREE.BoxGeometry(hb.W * 0.92, 0.05, 0.16), stdM(opts.accent || '#facc15', 0.3, 0.5));
+        wing.position.set(0, body.position.y + 0.22, -hb.L * 0.46); grp.add(wing);
+
+        const wheelPivots = [];
+        [[hb.W * 0.44, hb.L * 0.32, true], [-hb.W * 0.44, hb.L * 0.32, true], [hb.W * 0.44, -hb.L * 0.32, false], [-hb.W * 0.44, -hb.L * 0.32, false]].forEach(([x, z, front]) => {
+          const piv = new THREE.Group(); piv.position.set(x, 0.165, z);
+          const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.165, 0.125, 16), stdM('#0c1018', 0.78, 0.12));
+          tire.rotation.z = Math.PI / 2; piv.add(tire); grp.add(piv); wheelPivots.push({ piv, front });
+        });
+
+        const boostSpec = BOOSTS.find(b => b.id === opts.boost) || BOOSTS[0];
+        const boostRig = new THREE.Group();
+        const flame = new THREE.Mesh(new THREE.ConeGeometry(0.24, 1.4, 10), new THREE.MeshBasicMaterial({ color: boostSpec.c1, transparent: true, opacity: 0.85 }));
+        flame.rotation.x = -Math.PI / 2; flame.position.z = -0.9; boostRig.add(flame);
+        boostRig.visible = false; grp.add(boostRig);
+
+        return { mesh: grp, wheelPivots, boostRig, shape: carSpec.shape, hitbox: { hx: hb.W * 0.5, hy: hb.H * 0.5, hz: hb.L * 0.5, cy: hb.clear + hb.H * 0.5 } };
+      }
+
+      let heroCar = null, matchCars = [];
+      function rebuildHeroCar() {
+        if (heroCar) scene.remove(heroCar.mesh);
+        heroCar = buildCarMesh(profile);
+        heroCar.mesh.visible = state.screen !== 'match';
+        scene.add(heroCar.mesh);
+      }
+      rebuildHeroCar();
+
+      function clearMatchCars() { matchCars.forEach(c => scene.remove(c.mesh)); matchCars = []; }
+      function makeMatchCar(cfg) {
+        const built = buildCarMesh(cfg); scene.add(built.mesh);
+        const c = {
+          ...built, name: cfg.name, team: cfg.team, isPlayer: cfg.isPlayer, goal: cfg.goal || profile.goal,
+          spawn: cfg.spawn.clone(), pos: cfg.spawn.clone(), prevPos: cfg.spawn.clone(),
+          vel: new THREE.Vector3(), angVel: new THREE.Vector3(),
+          quat: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), cfg.yaw || 0),
+          prevQuat: new THREE.Quaternion(), surfN: new THREE.Vector3(0, 1, 0),
+          boost: 33, grounded: true, canFlip: true, flipping: false, flipTimer: 0,
+          flipAxis: new THREE.Vector3(1, 0, 0), dodgeTimer: 0, jumpHold: 0, prevJump: false,
+          supersonic: false, steerSm: 0, wheelSpin: 0, boosting: false
+        };
+        c.prevQuat.copy(c.quat); matchCars.push(c); return c;
+      }
+
+      /* 7. INPUTS & 120Hz PHYSICS */
+      const keys = {}; const mouse = { lmb: false, rmb: false };
+      window.addEventListener('mousedown', e => { if (state.screen !== 'match' || e.target.closest('button')) return; if (e.button === 0) mouse.lmb = true; if (e.button === 2) mouse.rmb = true; });
+      window.addEventListener('mouseup', e => { if (e.button === 0) mouse.lmb = false; if (e.button === 2) mouse.rmb = false; });
+      window.addEventListener('contextmenu', e => { if (state.screen === 'match') e.preventDefault(); });
+      window.addEventListener('keydown', e => {
+        keys[e.code] = true;
+        if (state.screen === 'match') {
+          if (e.code === 'KeyF') { state.ballCam = !state.ballCam; document.getElementById('cam-status').textContent = `🎥 BALL CAM: ${state.ballCam ? 'ON' : 'OFF'} [F]`; }
+          else if (e.code === 'KeyR' && state.mode === 'training') { ball.pos.set(0, ball.radius, 0); ball.vel.set(0, 0, 0); ball.angVel.set(0, 0, 0); showToast('Ball Reset!'); }
+          else if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+        }
+      });
+      window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+      const touch = { left: false, right: false, jump: false, boost: false };
+      [['t-left', 'left'], ['t-right', 'right'], ['t-jump', 'jump'], ['t-boost', 'boost']].forEach(([id, k]) => {
+        const el = document.getElementById(id);
+        el.addEventListener('touchstart', e => { e.preventDefault(); touch[k] = true; });
+        el.addEventListener('touchend', e => { e.preventDefault(); touch[k] = false; });
+      });
+      document.getElementById('t-cam').addEventListener('click', () => { state.ballCam = !state.ballCam; document.getElementById('cam-status').textContent = `🎥 BALL CAM: ${state.ballCam ? 'ON' : 'OFF'} [F]`; });
+
+      const _fwd = new THREE.Vector3(), _up = new THREE.Vector3(), _left = new THREE.Vector3(), _tmpV = new THREE.Vector3(), _tmpQ = new THREE.Quaternion();
+
+      function stepPhysics(dt) {
+        if (state.countdown > 0) return;
+        boostPads.forEach(p => { if (!p.active) { p.timer -= dt; if (p.timer <= 0) { p.active = true; p.orb.visible = true; } } });
+
+        matchCars.forEach(c => {
+          c.prevPos.copy(c.pos); c.prevQuat.copy(c.quat);
+          let throttle = 0, steer = 0, boost = false, slide = false, jump = false, roll = 0;
+          if (c.isPlayer) {
+            throttle = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
+            steer = (keys.KeyA || keys.ArrowLeft || touch.left ? 1 : 0) - (keys.KeyD || keys.ArrowRight || touch.right ? 1 : 0);
+            boost = !!(mouse.lmb || keys.KeyJ || touch.boost);
+            slide = !!(keys.ShiftLeft || keys.ShiftRight);
+            jump = !!(mouse.rmb || keys.Space || keys.KeyK || touch.jump);
+            roll = (keys.KeyQ ? 1 : 0) - (keys.KeyE ? 1 : 0);
+            if (touch.left || touch.right) throttle = throttle || 1;
+          } else {
+            const dx = ball.pos.x - c.pos.x, dz = ball.pos.z - c.pos.z;
+            _fwd.set(0, 0, 1).applyQuaternion(c.quat); _left.set(1, 0, 0).applyQuaternion(c.quat);
+            const dotL = dx * _left.x + dz * _left.z;
+            throttle = 1; steer = Math.abs(dotL) > 0.3 ? (dotL > 0 ? -1 : 1) : 0; boost = c.boost > 20 && Math.hypot(dx, dz) > 7;
+          }
+
+          c.steerSm += (steer - c.steerSm) * (1 - Math.exp(-18 * dt));
+          _fwd.set(0, 0, 1).applyQuaternion(c.quat); _up.set(0, 1, 0).applyQuaternion(c.quat); _left.set(1, 0, 0).applyQuaternion(c.quat);
+          const jumpPressed = jump && !c.prevJump; c.prevJump = jump;
+          const isInf = state.mode === 'training' && c.isPlayer;
+          c.boosting = boost && (isInf || c.boost > 0.2);
+          if (c.boosting && !isInf) c.boost = Math.max(0, c.boost - PHYS.boostBurn * dt);
+
+          const fwdSpd = c.vel.dot(_fwd);
+          if (c.grounded) {
+            const yawRate = c.steerSm * (fwdSpd < -0.5 ? -1 : 1) * (slide ? 1.45 : 1) * 2.4;
+            _tmpQ.setFromAxisAngle(_up, yawRate * dt); c.quat.premultiply(_tmpQ).normalize();
+            _fwd.set(0, 0, 1).applyQuaternion(c.quat); _left.set(1, 0, 0).applyQuaternion(c.quat);
+            const effT = c.boosting ? 1 : throttle;
+            if (effT > 0 && fwdSpd < PHYS.carTop) c.vel.addScaledVector(_fwd, effT * 18 * dt);
+            else if (effT < 0 && fwdSpd > -PHYS.carTop) c.vel.addScaledVector(_fwd, effT * 16 * dt);
+            else c.vel.addScaledVector(_fwd, -Math.sign(fwdSpd) * Math.min(Math.abs(fwdSpd), PHYS.coastDecel * dt));
+            if (c.boosting) c.vel.addScaledVector(_fwd, PHYS.boostGroundAccel * dt);
+            c.vel.addScaledVector(_left, -c.vel.dot(_left) * (1 - Math.exp(-(slide ? 2.4 : 11.5) * dt)));
+            if (jumpPressed) { c.grounded = false; c.pos.y += 0.08; c.vel.y += PHYS.jumpVel; c.jumpHold = 0.2; c.dodgeTimer = PHYS.dodgeWindow; c.canFlip = true; if (c.isPlayer) SFX.jump(); }
+          } else {
+            c.vel.y -= PHYS.carGravity * dt;
+            if (c.boosting) c.vel.addScaledVector(_fwd, PHYS.boostAirAccel * dt);
+            if (c.jumpHold > 0 && jump) { c.vel.y += PHYS.jumpHoldAccel * dt; c.jumpHold -= dt; }
+            if (c.dodgeTimer > 0) c.dodgeTimer -= dt;
+            if (c.flipping) {
+              c.flipTimer -= dt;
+              _tmpQ.setFromAxisAngle(c.flipAxis, (Math.PI * 2 / PHYS.flipDur) * dt); c.quat.multiply(_tmpQ).normalize();
+              if (c.flipTimer <= 0) c.flipping = false;
+            } else {
+              _tmpQ.setFromAxisAngle(_left, throttle * 4.5 * dt); c.quat.premultiply(_tmpQ);
+              _tmpQ.setFromAxisAngle(_up, steer * 4.5 * dt); c.quat.premultiply(_tmpQ);
+              _tmpQ.setFromAxisAngle(_fwd, roll * 5.2 * dt); c.quat.premultiply(_tmpQ); c.quat.normalize();
+              if (jumpPressed && c.jumpHold <= 0 && c.canFlip && c.dodgeTimer > 0 && (Math.abs(throttle) > 0.2 || Math.abs(steer) > 0.2)) {
+                c.flipping = true; c.canFlip = false; c.flipTimer = PHYS.flipDur;
+                const dir = new THREE.Vector3(-steer, 0, throttle).normalize();
+                c.flipAxis.set(dir.z, 0, -dir.x).normalize();
+                const wd = dir.clone().applyQuaternion(c.quat); wd.y = 0; if (wd.lengthSq() > 0.001) wd.normalize();
+                c.vel.addScaledVector(wd, PHYS.flipImpulse); c.vel.y = Math.max(c.vel.y, 0); if (c.isPlayer) SFX.flip();
+              }
+            }
+            if (!c.flipping && c.jumpHold <= 0.14 && c.pos.y <= 0.05 && c.vel.y < 0) { c.grounded = true; c.canFlip = true; c.pos.y = 0; c.vel.y = 0; }
+          }
+
+          if (c.vel.length() > PHYS.maxBoost) c.vel.setLength(PHYS.maxBoost);
+          c.supersonic = c.vel.length() >= PHYS.supersonic;
+          c.pos.addScaledVector(c.vel, dt);
+          c.pos.x = THREE.MathUtils.clamp(c.pos.x, -ARENA.w + 0.5, ARENA.w - 0.5);
+          c.pos.z = THREE.MathUtils.clamp(c.pos.z, -ARENA.l - ARENA.goalD + 0.6, ARENA.l + ARENA.goalD - 0.6);
+          c.pos.y = THREE.MathUtils.clamp(c.pos.y, 0, ARENA.h - 0.5);
+          c.wheelSpin += (c.vel.dot(_fwd) * dt) / 0.165;
+
+          boostPads.forEach(p => {
+            if (!p.active) return;
+            if ((c.pos.x - p.x) ** 2 + (c.pos.z - p.z) ** 2 < (p.big ? 4.3 : 2.1)) {
+              p.active = false; p.timer = p.big ? 10 : 4; p.orb.visible = false;
+              c.boost = Math.min(100, c.boost + (p.big ? 100 : 12));
+              if (c.isPlayer) SFX.pad(p.big);
+            }
+          });
+
+          const distB = ball.pos.distanceTo(c.pos);
+          if (distB < ball.radius + 1.05) {
+            _tmpV.copy(ball.pos).sub(c.pos).normalize();
+            ball.pos.copy(c.pos).addScaledVector(_tmpV, ball.radius + 1.06);
+            const rel = c.vel.clone().sub(ball.vel);
+            ball.vel.addScaledVector(_tmpV, Math.max(2.5, rel.dot(_tmpV) * 1.35) + (c.flipping ? 5.5 : 0));
+            ball.lastTouchName = c.name; ball.lastTouchTeam = c.team;
+            SFX.hit(1.4);
+          }
+        });
+
+        ball.prevPos.copy(ball.pos);
+        ball.vel.y -= PHYS.ballGravity * dt;
+        ball.vel.multiplyScalar(1 - PHYS.ballDrag * dt);
+        ball.pos.addScaledVector(ball.vel, dt);
+
+        if (ball.pos.y < ball.radius) { ball.pos.y = ball.radius; ball.vel.y = Math.abs(ball.vel.y) * PHYS.ballRestitution; }
+        if (Math.abs(ball.pos.x) > ARENA.w - ball.radius) { ball.pos.x = Math.sign(ball.pos.x) * (ARENA.w - ball.radius); ball.vel.x *= -PHYS.ballRestitution; }
+        const inGoal = Math.abs(ball.pos.x) < ARENA.goalW - 0.3 && ball.pos.y < ARENA.goalH - 0.3;
+        if (!inGoal && Math.abs(ball.pos.z) > ARENA.l - ball.radius) { ball.pos.z = Math.sign(ball.pos.z) * (ARENA.l - ball.radius); ball.vel.z *= -PHYS.ballRestitution; }
+        else if (state.goalFreeze <= 0 && Math.abs(ball.pos.z) > ARENA.l + ball.radius * 0.8) {
+          if (state.mode !== 'training') {
+            if (ball.pos.z > 0) state.scoreBlue++; else state.scoreOrange++;
+            document.getElementById('sb-blue').textContent = state.scoreBlue;
+            document.getElementById('sb-orange').textContent = state.scoreOrange;
+          }
+          document.getElementById('center-banner').textContent = `${ball.lastTouchName} SCORED!`;
+          triggerGoalExplosion(ball.pos, profile.goal); SFX.goal();
+          state.goalFreeze = 2.4; state.slowMo = 0.4;
+        }
+      }
+
+      /* 8. UI & ARTWORK */
+      function showToast(msg) {
+        const el = document.getElementById('toast'); el.textContent = msg; el.style.opacity = '1';
+        clearTimeout(showToast._t); showToast._t = setTimeout(() => { el.style.opacity = '0'; }, 1800);
+      }
+
+      function makeBannerDataUrl(b) {
+        const c = document.createElement('canvas'); c.width = 480; c.height = 120;
+        const g = c.getContext('2d');
+        const gr = g.createLinearGradient(0, 0, 480, 120);
+        gr.addColorStop(0, b.c1); gr.addColorStop(1, b.c2);
+        g.fillStyle = gr; g.fillRect(0, 0, 480, 120);
+        g.strokeStyle = 'rgba(255,255,255,0.22)'; g.lineWidth = 3;
+        for (let i = -120; i < 600; i += 48) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 90, 120); g.stroke(); }
+        return c.toDataURL();
+      }
+
+      function refreshProfileUI() {
+        const b = PROF_BANNERS.find(x => x.id === profile.banner) || PROF_BANNERS[0];
+        const p = PROF_PICS.find(x => x.id === profile.pic) || PROF_PICS[0];
+        const t = PROF_TITLES.find(x => x.id === profile.title) || PROF_TITLES[0];
+        const r = PROF_BORDERS.find(x => x.id === profile.border) || PROF_BORDERS[0];
+
+        document.getElementById('tb-name').textContent = profile.name;
+        document.getElementById('tb-title').textContent = t.name;
+        document.getElementById('tb-mmr').textContent = profile.mmr;
+
+        const tbAvatar = document.getElementById('tb-avatar');
+        tbAvatar.textContent = p.emoji || '☠️';
+        tbAvatar.style.border = `2px solid ${r.c1}`;
+        tbAvatar.style.boxShadow = `0 0 12px ${r.c1}88`;
+
+        const bannerEl = document.getElementById('profile-banner-preview');
+        bannerEl.style.background = `linear-gradient(90deg, rgba(4,9,20,0.84) 0%, rgba(4,9,20,0.35) 60%, transparent 100%), url("${makeBannerDataUrl(b)}") center/cover no-repeat`;
+        bannerEl.style.borderColor = r.c1;
+
+        const picPrev = document.getElementById('profile-pic-preview');
+        picPrev.textContent = p.emoji || '☠️';
+        picPrev.style.border = `2px solid ${r.c2}`;
+        picPrev.style.boxShadow = `0 0 14px ${r.c1}88`;
+
+        document.getElementById('profile-name-preview').textContent = profile.name;
+        document.getElementById('profile-title-preview').textContent = t.name;
+        document.getElementById('profile-mmr-preview').textContent = profile.mmr;
+      }
+
+      function renderProfileGrid() {
+        const grid = document.getElementById('profile-grid'); grid.innerHTML = '';
+        const listMap = { banner: [PROF_BANNERS, 'banner'], pic: [PROF_PICS, 'pic'], title: [PROF_TITLES, 'title'], border: [PROF_BORDERS, 'border'] };
+        const [arr, key] = listMap[state.pTab] || listMap.banner;
+        const filtered = arr.filter(x => state.pVerse === 'all' || x.verse === state.pVerse);
+        filtered.forEach(item => {
+          const card = document.createElement('div');
+          card.className = `item-card ${profile[key] === item.id ? 'equipped' : ''}`;
+          card.innerHTML = `<div class="h-10 rounded-lg flex items-center justify-center font-black text-lg" style="background:linear-gradient(135deg,${item.c1},${item.c2})">${item.emoji || ''}</div><div class="text-[11px] font-bold truncate">${item.name}</div><div class="text-[9px] text-slate-400">${item.verse}</div>`;
+          card.onclick = () => { profile[key] = item.id; saveProfile(); refreshProfileUI(); renderProfileGrid(); showToast(`Equipped ${item.name}`); };
+          grid.appendChild(card);
+        });
+      }
+
+      function renderGarageGrid() {
+        const grid = document.getElementById('garage-grid'); grid.innerHTML = '';
+        const map = { car: [CARS, 'car'], decal: [DECALS, 'decal'], wheel: [WHEELS, 'wheel'], topper: [TOPPERS, 'topper'], boost: [BOOSTS, 'boost'], trail: [TRAILS, 'trail'], goal: [GOALS, 'goal'] };
+        const [arr, key] = map[state.gTab] || map.car;
+        arr.filter(x => state.gVerse === 'all' || x.verse === state.gVerse).forEach(item => {
+          const card = document.createElement('div');
+          card.className = `item-card ${profile[key] === item.id ? 'equipped' : ''}`;
+          card.innerHTML = `<div class="h-9 rounded-lg flex items-center justify-center text-xs font-black" style="background:linear-gradient(135deg,${item.c1 || profile.primary},${item.c2 || profile.accent})">${item.name}</div><div class="text-[9px] text-slate-400">${item.verse}</div>`;
+          card.onclick = () => { profile[key] = item.id; saveProfile(); rebuildHeroCar(); renderGarageGrid(); showToast(`Equipped ${item.name}`); };
+          grid.appendChild(card);
+        });
+      }
+
+      function closeAllDrawers() {
+        ['drawer-profile', 'drawer-garage', 'drawer-settings'].forEach(id => document.getElementById(id).classList.add('hidden'));
+        if (state.screen === 'garage') state.screen = 'menu';
+        turntable.visible = false;
+      }
+
+      function startMatch(mode) {
+        SFX.unlock(); closeAllDrawers();
+        state.screen = 'match'; state.mode = mode; state.scoreBlue = 0; state.scoreOrange = 0;
+        state.clock = mode === 'training' ? 0 : 300; state.countdown = mode === 'training' ? 0 : 2.5; state.goalFreeze = 0;
+        document.getElementById('main-menu').classList.add('hidden');
+        document.getElementById('top-bar').classList.add('hidden');
+        document.getElementById('hud').classList.remove('hidden');
+        document.getElementById('freeplay-hint').classList.toggle('hidden', mode !== 'training');
+        document.getElementById('sb-blue').textContent = '0'; document.getElementById('sb-orange').textContent = '0';
+        heroCar.mesh.visible = false; clearMatchCars();
+
+        makeMatchCar({ ...profile, name: profile.name, team: 'blue', isPlayer: true, spawn: new THREE.Vector3(0, 0, -26), yaw: 0 });
+        if (mode === '1v1') makeMatchCar({ car: 'dominus', primary: '#ea580c', accent: '#facc15', boost: 'flamethr', name: 'BOT-REX', team: 'orange', isPlayer: false, spawn: new THREE.Vector3(0, 0, 26), yaw: Math.PI });
+        else if (mode === '2v2') {
+          makeMatchCar({ car: 'fennec', primary: '#0284c7', accent: '#ffffff', boost: 'ion_b', name: 'MATE-ACE', team: 'blue', isPlayer: false, spawn: new THREE.Vector3(-12, 0, -26), yaw: 0 });
+          makeMatchCar({ car: 'dominus', primary: '#ea580c', accent: '#facc15', boost: 'flamethr', name: 'BOT-REX', team: 'orange', isPlayer: false, spawn: new THREE.Vector3(0, 0, 26), yaw: Math.PI });
+          makeMatchCar({ car: 'merc', primary: '#dc2626', accent: '#facc15', boost: 'gold_rush', name: 'BOT-NOVA', team: 'orange', isPlayer: false, spawn: new THREE.Vector3(12, 0, 26), yaw: Math.PI });
+        }
+        ball.pos.set(0, ball.radius, 0); ball.vel.set(0, 0, 0);
+      }
+
+      document.getElementById('play-1v1').onclick = () => startMatch('1v1');
+      document.getElementById('play-2v2').onclick = () => startMatch('2v2');
+      document.getElementById('play-freeplay').onclick = () => startMatch('training');
+      document.getElementById('btn-play').onclick = () => startMatch('1v1');
+      document.getElementById('btn-leave').onclick = () => {
+        SFX.setBoost(false); clearMatchCars(); state.screen = 'menu';
+        document.getElementById('hud').classList.add('hidden');
+        document.getElementById('main-menu').classList.remove('hidden');
+        document.getElementById('top-bar').classList.remove('hidden');
+        heroCar.mesh.visible = true;
+      };
+
+      const openDrawer = (id, mode) => {
+        closeAllDrawers(); document.getElementById(id).classList.remove('hidden');
+        if (mode === 'garage') { state.screen = 'garage'; turntable.visible = true; renderGarageGrid(); }
+        if (mode === 'profile') renderProfileGrid();
+      };
+      document.getElementById('btn-profile').onclick = () => openDrawer('drawer-profile', 'profile');
+      document.getElementById('tb-profile-card').onclick = () => openDrawer('drawer-profile', 'profile');
+      document.getElementById('btn-garage').onclick = () => openDrawer('drawer-garage', 'garage');
+      document.getElementById('btn-settings').onclick = () => openDrawer('drawer-settings', 'settings');
+      document.getElementById('close-profile').onclick = closeAllDrawers;
+      document.getElementById('close-garage').onclick = closeAllDrawers;
+      document.getElementById('close-settings').onclick = closeAllDrawers;
+
+      document.querySelectorAll('#profile-tabs .tab-btn').forEach(b => b.onclick = () => {
+        document.querySelectorAll('#profile-tabs .tab-btn').forEach(x => x.classList.remove('active'));
+        b.classList.add('active'); state.pTab = b.dataset.ptab; renderProfileGrid();
+      });
+      document.getElementById('profile-verse-filter').onchange = e => { state.pVerse = e.target.value; renderProfileGrid(); };
+
+      document.querySelectorAll('#garage-tabs .tab-btn').forEach(b => b.onclick = () => {
+        document.querySelectorAll('#garage-tabs .tab-btn').forEach(x => x.classList.remove('active'));
+        b.classList.add('active'); state.gTab = b.dataset.tab; renderGarageGrid();
+      });
+      document.getElementById('garage-verse-filter').onchange = e => { state.gVerse = e.target.value; renderGarageGrid(); };
+
+      const pickP = document.getElementById('pick-primary'), pickA = document.getElementById('pick-accent');
+      pickP.value = profile.primary; pickA.value = profile.accent;
+      pickP.oninput = e => { profile.primary = e.target.value; saveProfile(); rebuildHeroCar(); };
+      pickA.oninput = e => { profile.accent = e.target.value; saveProfile(); rebuildHeroCar(); };
+      document.getElementById('btn-test-boost').onclick = () => { state.showroomAutoBoost = !state.showroomAutoBoost; };
+
+      const bindRange = (id, lbl, key, cb) => {
+        const el = document.getElementById(id); el.value = profile.settings[key]; document.getElementById(lbl).textContent = el.value;
+        el.oninput = () => { profile.settings[key] = Number(el.value); document.getElementById(lbl).textContent = el.value; saveProfile(); if (cb) cb(profile.settings[key]); };
+      };
+      bindRange('set-fov', 'lbl-fov', 'fov', v => { camera.fov = v; camera.updateProjectionMatrix(); });
+      bindRange('set-cdist', 'lbl-cdist', 'cdist');
+      bindRange('set-cheight', 'lbl-cheight', 'cheight');
+      bindRange('set-vol', 'lbl-vol', 'vol');
+      document.querySelectorAll('.atmo-btn').forEach(b => b.onclick = () => { profile.settings.atmo = b.dataset.atmo; saveProfile(); applyAtmosphere(b.dataset.atmo); });
+      const nameInput = document.getElementById('set-name'); nameInput.value = profile.name;
+      nameInput.oninput = () => { profile.name = nameInput.value.trim() || 'TurboPro'; saveProfile(); refreshProfileUI(); };
+
+      const lb = document.getElementById('art-lightbox');
+      document.getElementById('btn-zoom-art').onclick = () => {
+        const b = PROF_BANNERS.find(x => x.id === profile.banner) || PROF_BANNERS[0];
+        const p = PROF_PICS.find(x => x.id === profile.pic) || PROF_PICS[0];
+        const r = PROF_BORDERS.find(x => x.id === profile.border) || PROF_BORDERS[0];
+        document.getElementById('lb-banner').style.background = `url("${makeBannerDataUrl(b)}") center/cover`;
+        document.getElementById('lb-pic').innerHTML = `<div class="w-full h-full flex items-center justify-center text-5xl" style="background:linear-gradient(135deg,${p.c1},${p.c2});border:4px solid ${r.c1}">${p.emoji || '☠️'}</div>`;
+        document.getElementById('lb-bname').textContent = `Banner: ${b.name}`;
+        document.getElementById('lb-pname').textContent = `Pic: ${p.name}`;
+        document.getElementById('lb-rname').textContent = `Border: ${r.name}`;
+        lb.classList.remove('hidden'); lb.classList.add('flex');
+      };
+      document.getElementById('lb-close').onclick = () => { lb.classList.add('hidden'); lb.classList.remove('flex'); };
+
+      refreshProfileUI();
+
+      /* 9. MAIN LOOP */
+      let lastTime = performance.now(), physAcc = 0;
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const rawDt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        const t = now * 0.001;
+
+        particles.forEach(p => {
+          if (!p.m.visible) return;
+          p.life -= rawDt;
+          if (p.life <= 0) { p.m.visible = false; return; }
+          p.vel.y -= 9.8 * rawDt; p.m.position.addScaledVector(p.vel, rawDt);
+          p.m.material.opacity = Math.max(0, p.life / p.maxLife);
+        });
+
+        boostPads.forEach(p => { if (p.active) p.orb.rotation.y = t * 2.4; });
+
+        if (state.screen === 'match') {
+          if (state.countdown > 0) {
+            state.countdown -= rawDt;
+            document.getElementById('center-banner').textContent = state.countdown > 0 ? String(Math.ceil(state.countdown)) : 'GO!';
+            if (state.countdown <= 0) setTimeout(() => { if (state.goalFreeze <= 0) document.getElementById('center-banner').textContent = ''; }, 500);
+          } else if (state.goalFreeze > 0) {
+            state.goalFreeze -= rawDt;
+            if (state.goalFreeze <= 0) {
+              state.slowMo = 1.0; document.getElementById('center-banner').textContent = '';
+              matchCars.forEach(c => { c.pos.copy(c.spawn); c.vel.set(0, 0, 0); });
+              ball.pos.set(0, ball.radius, 0); ball.vel.set(0, 0, 0);
+            }
+          } else if (state.mode !== 'training') {
+            state.clock = Math.max(0, state.clock - rawDt);
+            const m = Math.floor(state.clock / 60), s = Math.floor(state.clock % 60);
+            document.getElementById('sb-clock').textContent = `${m}:${String(s).padStart(2, '0')}`;
+          }
+
+          physAcc += rawDt * state.slowMo;
+          while (physAcc >= PHYS.dt) { stepPhysics(PHYS.dt); physAcc -= PHYS.dt; }
+
+          matchCars.forEach(c => {
+            c.mesh.position.copy(c.pos); c.mesh.quaternion.copy(c.quat);
+            c.boostRig.visible = c.boosting;
+            c.wheelPivots.forEach(w => { w.piv.children[0].rotation.x = c.wheelSpin; if (w.front) w.piv.rotation.y = c.steerSm * 0.42; });
+          });
+
+          ball.mesh.position.copy(ball.pos); ball.mesh.quaternion.copy(ball.quat);
+          ball.ring.position.set(ball.pos.x, 0.03, ball.pos.z);
+
+          const pCar = matchCars.find(c => c.isPlayer);
+          if (pCar) {
+            const kph = Math.round(pCar.vel.length() * PHYS.unitsToKph);
+            document.getElementById('boost-num').textContent = Math.round(pCar.boost);
+            document.getElementById('speed-kph').textContent = `${kph} KPH`;
+            document.getElementById('boost-arc').style.strokeDashoffset = String(301.59 * (1 - pCar.boost / 100));
+            document.getElementById('boost-ring').classList.toggle('supersonic', pCar.supersonic);
+            SFX.setBoost(pCar.boosting, pCar.supersonic);
+
+            const dist = (Number(profile.settings.cdist) || 270) * RL_SCALE * 2.1;
+            const h = (Number(profile.settings.cheight) || 100) * RL_SCALE * 1.4;
+            const lookTarget = state.ballCam ? ball.pos : pCar.pos.clone().add(_fwd.set(0, 0, 1).applyQuaternion(pCar.quat).multiplyScalar(8));
+            const dir = lookTarget.clone().sub(pCar.pos).setY(0);
+            if (dir.lengthSq() < 0.001) dir.set(0, 0, 1); else dir.normalize();
+            const desiredCam = pCar.pos.clone().addScaledVector(dir, -dist).add(new THREE.Vector3(0, h, 0));
+            camera.position.lerp(desiredCam, 1 - Math.exp(-10 * rawDt));
+            camera.lookAt(lookTarget);
+          }
+        } else {
+          SFX.setBoost(false);
+          heroCar.mesh.position.set(0, 0.02, 0);
+          heroCar.mesh.rotation.y = state.screen === 'garage' ? t * 0.65 : Math.sin(t * 0.4) * 0.45;
+          heroCar.boostRig.visible = state.showroomAutoBoost;
+          ball.mesh.position.set(0, ball.radius, 5.2); ball.ring.position.set(0, 0.03, 5.2);
+          camera.position.lerp(new THREE.Vector3(Math.sin(t * 0.25) * 6.5, 2.5, -5.8), 1 - Math.exp(-4 * rawDt));
+          camera.lookAt(0, 0.65, 0.5);
+        }
+
+        renderer.render(scene, camera);
+      }
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>
