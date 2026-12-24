@@ -1,0 +1,119 @@
+(() => {
+  'use strict';
+
+  // First 50% of every cosmetic category (Part 1 of 2)
+  window.TURBO_ART_PART1 = {
+    images: {
+      op_b_0: './sunny.jpg',
+      jjk_b_0: './hollow%20purple.jpg',
+      op_p_0: './nika%20panel.jpg',
+      jjk_p_0: './hollow%20purple.jpg'
+    },
+
+    banners: [
+      { id: 'op_b_0', name: 'Thousand Sunny Horizon', c1: '#0284c7', c2: '#facc15', scene: 'ocean', verse: 'One Piece', img: './sunny.jpg' },
+      { id: 'op_b_1', name: 'Onigashima Skull Dome', c1: '#7f1d1d', c2: '#a855f7', scene: 'storm', verse: 'One Piece' },
+      { id: 'op_b_2', name: 'Wano Flower Capital', c1: '#be123c', c2: '#f9a8d4', scene: 'sakura', verse: 'One Piece' },
+      { id: 'op_b_3', name: 'Egghead Frontier Lab', c1: '#0891b2', c2: '#38bdf8', scene: 'cyber', verse: 'One Piece' },
+      { id: 'jjk_b_0', name: 'Infinite Void Cosmos', c1: '#020617', c2: '#a855f7', scene: 'void', verse: 'Jujutsu Kaisen', img: './hollow%20purple.jpg' },
+      { id: 'jjk_b_1', name: 'Shibuya Curtain', c1: '#4c1d95', c2: '#ef4444', scene: 'storm', verse: 'Jujutsu Kaisen' },
+      { id: 'db_b_0', name: 'Planet Namek Skies', c1: '#15803d', c2: '#4ade80', scene: 'ocean', verse: 'Dragon Ball' }
+    ],
+
+    pics: [
+      { id: 'op_p_0', name: 'Sun God Nika', c1: '#dc2626', c2: '#fef08a', verse: 'One Piece', img: './nika%20panel.jpg' },
+      { id: 'op_p_1', name: 'Straw Hat Crest', c1: '#b91c1c', c2: '#facc15', verse: 'One Piece' },
+      { id: 'op_p_2', name: 'Yoru Black Blade', c1: '#14532d', c2: '#4ade80', verse: 'One Piece' },
+      { id: 'op_p_3', name: 'Mera Mera Flame', c1: '#ea580c', c2: '#fef08a', verse: 'One Piece' },
+      { id: 'jjk_p_0', name: 'Hollow Purple', c1: '#9333ea', c2: '#38bdf8', verse: 'Jujutsu Kaisen', img: './hollow%20purple.jpg' },
+      { id: 'jjk_p_1', name: 'Malevolent Shrine', c1: '#991b1b', c2: '#ef4444', verse: 'Jujutsu Kaisen' },
+      { id: 'db_p_0', name: 'Super Saiyan Crest', c1: '#eab308', c2: '#fef08a', verse: 'Dragon Ball' }
+    ],
+
+    borders: [
+      { id: 'op_r_0', name: 'Hagoromo Cloud Rim', c1: '#f8fafc', c2: '#dc2626', style: 'clouds', verse: 'One Piece' },
+      { id: 'op_r_1', name: 'Conqueror Red Bolts', c1: '#ef4444', c2: '#090d16', style: 'bolts', verse: 'One Piece' },
+      { id: 'op_r_2', name: 'Nautical Gold Rope', c1: '#facc15', c2: '#b45309', style: 'rope', verse: 'One Piece' },
+      { id: 'jjk_r_0', name: 'Hollow Violet Rift', c1: '#a855f7', c2: '#38bdf8', style: 'neon', verse: 'Jujutsu Kaisen' },
+      { id: 'db_r_0', name: 'SSJ Flame Crown', c1: '#facc15', c2: '#fb923c', style: 'spikes', verse: 'Dragon Ball' }
+    ],
+
+    titles: [
+      { id: 'op_t_0', name: 'King of the Pirates', c1: '#facc15', c2: '#dc2626', verse: 'One Piece' },
+      { id: 'op_t_1', name: 'Warrior of Liberation', c1: '#fef08a', c2: '#f97316', verse: 'One Piece' },
+      { id: 'op_t_2', name: 'King of Hell', c1: '#4ade80', c2: '#14532d', verse: 'One Piece' },
+      { id: 'jjk_t_0', name: 'The Honored One', c1: '#c084fc', c2: '#38bdf8', verse: 'Jujutsu Kaisen' },
+      { id: 'jjk_t_1', name: 'King of Curses', c1: '#f87171', c2: '#7f1d1d', verse: 'Jujutsu Kaisen' }
+    ],
+
+    wheels: [
+      { id: 'tw_apex', name: 'TW Apex', c1: '#ffffff', c2: '#38bdf8', verse: 'RL Classic' },
+      { id: 'tw_zomba', name: 'TW Zomba', c1: '#f8fafc', c2: '#94a3b8', verse: 'RL Classic' },
+      { id: 'b_dieci', name: 'Black Dieci', c1: '#1e293b', c2: '#ef4444', verse: 'RL Classic' },
+      { id: 'goldstone', name: 'Goldstone', c1: '#facc15', c2: '#f97316', verse: 'RL Classic' }
+    ],
+
+    toppers: [
+      { id: 'none', name: 'None', verse: 'RL Classic' },
+      { id: 'straw_hat', name: 'Straw Hat', verse: 'One Piece' },
+      { id: 'alpha_cap', name: 'Alpha Cap', verse: 'RL Classic' },
+      { id: 'crown', name: 'Royal Crown', verse: 'RL Classic' },
+      { id: 'wings', name: 'Phoenix Wings', verse: 'One Piece' }
+    ],
+
+    boosts: [
+      { id: 'gold_rush', name: 'Gold Rush', c1: '#facc15', c2: '#f97316', verse: 'RL Classic' },
+      { id: 'flamethr', name: 'Flamethrower', c1: '#fb923c', c2: '#ef4444', verse: 'RL Classic' },
+      { id: 'lightning_b', name: 'Lightning', c1: '#38bdf8', c2: '#ffffff', verse: 'RL Classic' }
+    ],
+
+    trails: [
+      { id: 'laser_wave', name: 'Laser Wave III', c1: '#38bdf8', c2: '#f472b6', verse: 'RL Classic' },
+      { id: 'classic_ss', name: 'Supersonic', c1: '#f8fafc', c2: '#38bdf8', verse: 'RL Classic' },
+      { id: 'friction', name: 'Friction', c1: '#fb923c', c2: '#facc15', verse: 'RL Classic' }
+    ]
+  };
+
+  function applyArtPack() {
+    let profile = {};
+    try {
+      profile = JSON.parse(localStorage.getItem('turbo_league_3d_ultimate_v8') || '{}');
+    } catch (e) {}
+
+    const imgMap = window.TURBO_ART_PART1.images;
+    const picUrl = imgMap[profile.pic] || imgMap.op_p_0;
+    const bannerUrl = imgMap[profile.banner] || imgMap.op_b_0;
+
+    // Apply real uploaded images to avatar slots
+    document.querySelectorAll('#tb-avatar, #profile-pic-preview, #lb-pic').forEach(el => {
+      if (!el) return;
+      let img = el.querySelector('.art-pack-img');
+      if (!img) {
+        img = document.createElement('img');
+        img.className = 'art-pack-img';
+        img.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;border-radius:inherit;';
+        el.prepend(img);
+      }
+      if (img.getAttribute('src') !== picUrl) img.src = picUrl;
+      img.onerror = () => { img.remove(); };
+    });
+
+    // Apply real uploaded images to banner slots
+    const banner = document.getElementById('profile-banner-preview');
+    if (banner) {
+      banner.style.backgroundImage = `linear-gradient(90deg, rgba(4,9,20,0.82) 0%, rgba(4,9,20,0.28) 65%, transparent 100%), url("${bannerUrl}")`;
+      banner.style.backgroundSize = 'cover';
+      banner.style.backgroundPosition = 'center';
+    }
+    const lbBanner = document.getElementById('lb-banner');
+    if (lbBanner) {
+      lbBanner.style.backgroundImage = `url("${bannerUrl}")`;
+      lbBanner.style.backgroundSize = 'cover';
+      lbBanner.style.backgroundPosition = 'center';
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', applyArtPack);
+  else applyArtPack();
+  setInterval(applyArtPack, 800);
+})();

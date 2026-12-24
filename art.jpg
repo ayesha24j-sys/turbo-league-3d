@@ -1,0 +1,55 @@
+(() => {
+  'use strict';
+
+  const IMAGE_MAP = {
+    // Banners
+    op_b_0: './sunny.jpg',
+    jjk_b_0: './hollow%20purple.jpg',
+    // Profile Pics
+    op_p_0: './nika%20panel.jpg',
+    jjk_p_0: './hollow%20purple.jpg'
+  };
+
+  function applyArt() {
+    let profile = {};
+    try {
+      profile = JSON.parse(localStorage.getItem('turbo_league_3d_ultimate_v8') || '{}');
+    } catch (e) {}
+
+    const picUrl = IMAGE_MAP[profile.pic] || IMAGE_MAP.op_p_0;
+    const bannerUrl = IMAGE_MAP[profile.banner] || IMAGE_MAP.op_b_0;
+
+    // Replace top-bar avatar, profile preview & lightbox pic
+    document.querySelectorAll('#tb-avatar, #profile-pic-preview, #lb-pic').forEach(el => {
+      if (!el) return;
+      let img = el.querySelector('.art-pack-img');
+      if (!img) {
+        img = document.createElement('img');
+        img.className = 'art-pack-img';
+        img.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;border-radius:inherit;';
+        el.prepend(img);
+      }
+      if (img.getAttribute('src') !== picUrl) img.src = picUrl;
+      img.onerror = () => { img.remove(); };
+    });
+
+    // Replace profile banner & lightbox banner
+    const banner = document.getElementById('profile-banner-preview');
+    if (banner) {
+      banner.style.backgroundImage = `linear-gradient(90deg, rgba(4,9,20,0.82) 0%, rgba(4,9,20,0.28) 65%, transparent 100%), url("${bannerUrl}")`;
+      banner.style.backgroundSize = 'cover';
+      banner.style.backgroundPosition = 'center';
+    }
+    const lbBanner = document.getElementById('lb-banner');
+    if (lbBanner) {
+      lbBanner.style.backgroundImage = `url("${bannerUrl}")`;
+      lbBanner.style.backgroundSize = 'cover';
+      lbBanner.style.backgroundPosition = 'center';
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', applyArt);
+  else applyArt();
+  setInterval(applyArt, 800);
+})();
+
